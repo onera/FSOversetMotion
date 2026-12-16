@@ -48,13 +48,14 @@ __RAD2DEG__ = 180./math.pi
 
 class FSOversetMotion:
 
-    def __init__(self, clac, globalClac, fsmesh, meshKey, blankingDict={}):
+    def __init__(self, clac, globalClac, fsmesh, meshKey, blankingDict={}, dim=3):
         self.clac = clac
         self.globalClac = globalClac
         self.fsmesh = fsmesh
         self.meshKey = meshKey
         self.blankingDict = blankingDict
         self.pyTree = None
+        self.dim = dim
 
         # set local MPI comm
         Cmpi.setCommunicator(clac.GetCommunicator())
@@ -85,7 +86,10 @@ class FSOversetMotion:
 
             for maskKey in blankingDict[meshKeyTarget]:
                 bodiesL = Internal.getZones(blankingMaskDict[maskKey])
-                self.pyTree = X.blankCellsTri(self.pyTree, [bodiesL], [], blankingType=blankingType, cellNName=self.cellNName) 
+                if self.dim == 2:
+                    self.pyTree = X.blankCells(self.pyTree, [bodiesL], [], blankingType=blankingType, XRaydim1=400, XRaydim2=400, dim=3, cellNName=self.cellNName)
+                else:
+                    self.pyTree = X.blankCellsTri(self.pyTree, [bodiesL], [], blankingType=blankingType, cellNName=self.cellNName)
 
             # Create an FSDM dataset for cellN obtained in Cassiopee
             cellNList = Internal.getNodesFromName(self.pyTree, self.cellNName)
@@ -177,20 +181,34 @@ def generateBlankingMask(clac, globalClac, fsmesh, meshKey, offsetDict, offsetFr
     sign_offset = 1. if offsetFromBC == 'BCWall' else -1.
     for meshKeyLocal in blankingMaskDict:
         offsetdist = offsetDict[meshKeyLocal]
-        if offsetdist > 0.:
+        tbLocal = blankingMaskDict[meshKeyLocal]
+
+        if dim == 2: # from (x,z) to (x,y) for D.offsetSurface
+            T._rotate(tbLocal, (0.,0.,0.), (1.,0.,0.), 90.)
+
+        if abs(offsetdist) > 0.:
             BB = G.bbox(blankingMaskDict[meshKeyLocal])
             xmin = BB[0]; ymin = BB[1]; zmin = BB[2]
             xmax = BB[3]; ymax = BB[4]; zmax = BB[5]
             dmax = max((xmax-xmin), (ymax-ymin), (zmax-zmin))
-            if Cmpi.master: print('generateBlankingMask: generating offset (meshKey=%s) with ppul=%f and dmax=%f'%(meshKeyLocal, pointsPerUnitLength, dmax))
-            blankingMaskDict[meshKeyLocal] = D.offsetSurface(blankingMaskDict[meshKeyLocal], offset=sign_offset*offsetDict[meshKeyLocal], pointsPerUnitLength=pointsPerUnitLength, algo=0, dim=dim)[0]
-            if Cmpi.master and check: C.convertPyTree2File(blankingMaskDict[meshKeyLocal], localDir+'offset_%s_%s.plt'%(offsetFromBC, meshKeyLocal))
-            blankingMaskDict[meshKeyLocal] = C.convertArray2Tetra(blankingMaskDict[meshKeyLocal])
+
+            if Cmpi.master: print('generateBlankingMask: generating offset (meshKey=%s) with ppul=%.2f and dmax=%.2f'%(meshKeyLocal, pointsPerUnitLength, dmax))
+            tbLocal = D.offsetSurface(tbLocal, offset=sign_offset*offsetdist, pointsPerUnitLength=pointsPerUnitLength, algo=0, dim=dim)[0]
+            tbLocal = C.convertArray2Tetra(tbLocal)
+
+            if dim == 2: # back to (x,z) and add one plane
+                C._initVars(tb, 'CoordinateZ', zmin)
+                T._addkplane(tbLocal, 1)
+                T._contract(tbLocal, (0,0,0), (1,0,0), (0,1,0), zmax)
+                T._rotate(tbLocal, (0.,0.,0.), (1.,0.,0.), -90.)
+
+            if Cmpi.master and check: C.convertPyTree2File(tbLocal, localDir+'offset_%s_%s.plt'%(offsetFromBC, meshKeyLocal))
+
         else:
             Internal._rmNodesByName1(bodies[meshKeyLocal], '.Solver#Param')
-            blankingMaskDict[meshKeyLocal] = C.convertArray2Tetra(bodies[meshKeyLocal])
+            tbLocal = C.convertArray2Tetra(bodies[meshKeyLocal])
 
-        blankingMaskDict[meshKeyLocal] = G.close(blankingMaskDict[meshKeyLocal])
+        blankingMaskDict[meshKeyLocal] = G.close(tbLocal)
 
     return blankingMaskDict
 
