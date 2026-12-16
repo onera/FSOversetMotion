@@ -34,6 +34,9 @@ Data_*
 docs/_build/
 docs/code
 
+# VSCode info
+.vscode
+
 # Environments
 .env
 .venv
