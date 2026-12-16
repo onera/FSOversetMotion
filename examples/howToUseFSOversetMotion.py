@@ -38,10 +38,11 @@ blankingMaskDict = generateBlankingMask(
     offsetDict=offsetDict,
     meshKey=meshKey,
     localDir=localDirOut,
-    offsetFromBC='BCWall',  
+    offsetFromBC='BCWall',
+    dim=2,
     check=False)
 
-blankingObj = FSOversetMotion(clac=clac, globalClac=globalClac, fsmesh=fsmeshOrig, meshKey=meshKey, blankingDict=blankingDict)
+blankingObj = FSOversetMotion(clac=clac, globalClac=globalClac, fsmesh=fsmeshOrig, meshKey=meshKey, blankingDict=blankingDict, dim=2)
 
 # 1-update cell nature field with 0 (blanked) and 1 (active)
 blankingObj.computeBlanking(blankingMaskDict=blankingMaskDict)
