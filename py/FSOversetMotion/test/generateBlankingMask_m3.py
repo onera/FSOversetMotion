@@ -26,23 +26,25 @@ fsmeshOrig = dm.GetMesh(meshKey, clac, True)
 meshOps = buildMeshOps(meshFilename, verbose=False)
 fsmeshOrig.DoOps(meshOps) or FSError.PrintAndExit()
 
-# Automatically generate blankingMaskDict from offsetDict
-blankingMaskDict = generateBlankingMask(
+# Automatically generate blankingMaskDict from offsetDict - offset from BCWall
+blankingMaskDict1 = generateBlankingMask(
     clac=clac, globalClac=globalClac, fsmesh=fsmeshOrig,
     offsetDict=offsetDict,
     meshKey=meshKey,
     offsetFromBC='BCWall',
-    check=False)
+    dim=2,
+    check=True)
+
+# Automatically generate blankingMaskDict from offsetDict - offset from BCOverset
+blankingMaskDict2 = generateBlankingMask(
+    clac=clac, globalClac=globalClac, fsmesh=fsmeshOrig,
+    offsetDict=offsetDict,
+    meshKey=meshKey,
+    offsetFromBC='BCOverset',
+    dim=2,
+    check=True)
 
 # test
-import Converter.Mpi as Cmpi
-import Converter.Internal as Internal
-
 if globalClac.GetProcID() == 0:
-    for pos, meshKeyLocal in enumerate(blankingMaskDict):
-        # The three lines below are meant to prevent regression
-        Cmpi._setProc(blankingMaskDict[meshKeyLocal], pos+1)
-        param = Internal.getNodeFromName1(blankingMaskDict[meshKeyLocal], '.Solver#Param')
-        Internal.newDataArray('meshID', parent=param, value=pos+1)
-        
-        Ktest.testT(blankingMaskDict[meshKeyLocal],pos+1)
+    for pos, meshKeyLocal in enumerate(blankingMaskDict1): Ktest.testT(blankingMaskDict1[meshKeyLocal],pos+1)
+    for pos, meshKeyLocal in enumerate(blankingMaskDict2): Ktest.testT(blankingMaskDict2[meshKeyLocal],pos+11)
