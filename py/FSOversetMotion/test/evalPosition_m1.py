@@ -42,7 +42,8 @@ blankingMaskDict = generateBlankingMask(
     clac=clac, globalClac=globalClac, fsmesh=fsmeshOrig,
     offsetDict=offsetDict,
     meshKey=meshKey,
-    offsetFromBC='BCWall', 
+    offsetFromBC='BCWall',
+    dim=2,
     check=False)
 
 # Init undeformed coordinates
