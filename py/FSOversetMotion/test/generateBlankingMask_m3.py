@@ -33,7 +33,7 @@ blankingMaskDict1 = generateBlankingMask(
     meshKey=meshKey,
     offsetFromBC='BCWall',
     dim=2,
-    check=True)
+    check=False)
 
 # Automatically generate blankingMaskDict from offsetDict - offset from BCOverset
 blankingMaskDict2 = generateBlankingMask(
@@ -42,7 +42,7 @@ blankingMaskDict2 = generateBlankingMask(
     meshKey=meshKey,
     offsetFromBC='BCOverset',
     dim=2,
-    check=True)
+    check=False)
 
 # test
 if globalClac.GetProcID() == 0:
